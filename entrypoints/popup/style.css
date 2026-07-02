@@ -1,0 +1,332 @@
+:root {
+  --brand: #111827;
+  --brand-fg: #ffffff;
+  --brand-blue: #1f6feb;
+  --bg: #ffffff;
+  --fg: #111827;
+  --muted: #6b7280;
+  --border: #e5e7eb;
+  --surface: #ffffff;
+  --selected: #eff4ff;
+  --danger: #b42318;
+  --danger-bg: #fef3f2;
+  --danger-border: #fecdca;
+  --success: #067647;
+  --success-bg: #ecfdf3;
+  --success-border: #abefc6;
+  --radius: 8px;
+  color-scheme: light dark;
+}
+
+/* Follows the browser/OS theme. Only the palette changes; layout is shared. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --brand: #2f81f7;
+    --brand-fg: #ffffff;
+    --brand-blue: #58a6ff;
+    --bg: #1c2128;
+    --fg: #e6edf3;
+    --muted: #9aa5b1;
+    --border: #30363d;
+    --surface: #22272e;
+    --selected: #1f2d3d;
+    --danger: #ff7b72;
+    --danger-bg: #2a1615;
+    --danger-border: #5c2b28;
+    --success: #3fb950;
+    --success-bg: #14241b;
+    --success-border: #2ea043;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* The browser draws the popup window shape (square, with its own frame) and CSS
+   can't override it — rounding an inner container just leaves a rounded card in a
+   square frame. So we fill edge-to-edge and let the window be the window. */
+body {
+  margin: 0;
+  width: 360px;
+  font-family:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial,
+    sans-serif;
+  font-size: 15px;
+  color: var(--fg);
+  background: var(--bg);
+}
+
+.app {
+  padding: 16px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.header img {
+  width: 30px;
+  height: 30px;
+}
+
+.header h1 {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0;
+  line-height: 1.2;
+}
+
+.header .subtitle {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px;
+  margin-bottom: 10px;
+  background: var(--surface);
+}
+
+p {
+  margin: 0 0 8px;
+  line-height: 1.45;
+}
+
+.muted {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+label {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  margin-bottom: 4px;
+}
+
+input[type="text"],
+input[type="url"] {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 14px;
+  margin-bottom: 8px;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+button {
+  font-family: inherit;
+  font-size: 14px;
+  border-radius: 6px;
+  padding: 9px 12px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  width: 100%;
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.btn-primary {
+  background: var(--brand);
+  color: var(--brand-fg);
+}
+
+.btn-secondary {
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--fg);
+}
+
+.btn-link {
+  background: none;
+  border: none;
+  color: var(--brand-blue);
+  width: auto;
+  padding: 4px 0;
+  text-decoration: underline;
+}
+
+.stack > * + * {
+  margin-top: 8px;
+}
+
+.inbox-list {
+  max-height: 190px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.inbox-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+}
+
+.inbox-item:last-child {
+  border-bottom: none;
+}
+
+.inbox-item.selected {
+  background: var(--selected);
+}
+
+.inbox-item .name {
+  font-weight: 500;
+}
+
+.inbox-item .phone {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.error {
+  color: var(--danger);
+  font-size: 13px;
+  background: var(--danger-bg);
+  border: 1px solid var(--danger-border);
+  border-radius: 6px;
+  padding: 8px 10px;
+  margin-top: 8px;
+}
+
+/* Animated success checkmark (replaces a flat emoji): the ring draws in, then
+   the tick. Uses --success so it tracks the light/dark theme. */
+.success-check {
+  width: 60px;
+  height: 60px;
+  margin: 4px auto 2px;
+  animation: pop 0.3s ease-out both;
+}
+
+.success-check svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.success-check-circle {
+  stroke: var(--success);
+  stroke-width: 3;
+  stroke-dasharray: 151;
+  stroke-dashoffset: 151;
+  animation: draw-circle 0.5s ease-out forwards;
+}
+
+.success-check-mark {
+  stroke: var(--success);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 48;
+  stroke-dashoffset: 48;
+  animation: draw-mark 0.3s 0.42s ease-out forwards;
+}
+
+@keyframes draw-circle {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes draw-mark {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes pop {
+  0% {
+    transform: scale(0.8);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.spinner {
+  width: 22px;
+  height: 22px;
+  border: 3px solid var(--border);
+  border-top-color: var(--brand);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin: 8px auto;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.center {
+  text-align: center;
+}
+
+.badge {
+  font-size: 12px;
+  color: var(--success);
+  background: var(--success-bg);
+  border: 1px solid var(--success-border);
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+
+/* Managed connections: a local record of sessions imported via this extension. */
+.managed {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.managed-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.managed-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 0;
+}
+
+.managed-item + .managed-item {
+  border-top: 1px solid var(--border);
+}
+
+.managed-item .meta .name {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.managed-item .meta .sub {
+  font-size: 12px;
+  color: var(--muted);
+}

@@ -1,0 +1,98 @@
+{
+  "extName": { "message": "fazer.ai WhatsApp Connector for Chatwoot" },
+  "extDescription": {
+    "message": "Import a WhatsApp Web session into a Chatwoot inbox (fazer.ai) and connect your number without scanning a QR code."
+  },
+
+  "appSubtitle": { "message": "fazer.ai" },
+
+  "connectTitle": { "message": "Connect the extension to your Chatwoot." },
+  "connectHint": {
+    "message": "Log into Chatwoot and click the button below."
+  },
+  "detectButton": { "message": "Detect from the active tab" },
+  "connectingButton": { "message": "Connecting…" },
+
+  "changeButton": { "message": "Change" },
+  "waNotOpenTitle": { "message": "WhatsApp Web isn't open." },
+  "waNotOpenHint": {
+    "message": "Log in at web.whatsapp.com and finish the login on your phone, then come back."
+  },
+  "openWaButton": { "message": "Open WhatsApp Web" },
+  "waLoggedOutTitle": { "message": "WhatsApp Web is logged out." },
+  "waLoggedOutHint": {
+    "message": "Log back into WhatsApp Web to import the session."
+  },
+  "focusWaButton": { "message": "Go to WhatsApp Web" },
+  "pickInboxLabel": { "message": "Choose a disconnected WhatsApp inbox" },
+  "searchInboxes": { "message": "Search inboxes…" },
+  "noSearchMatch": { "message": "No inbox matches your search." },
+  "connectToChatwootButton": { "message": "Connect to Chatwoot" },
+  "noInboxesTitle": {
+    "message": "No disconnected Baileys WhatsApp inboxes found."
+  },
+  "noInboxesHint": {
+    "message": "The inbox must be a Baileys WhatsApp channel that is not currently connected. Create it in Chatwoot first."
+  },
+  "refreshButton": { "message": "Refresh" },
+
+  "statusLocating": { "message": "Locating WhatsApp Web…" },
+  "statusExtracting": { "message": "Extracting the session…" },
+  "statusImporting": { "message": "Importing into Chatwoot…" },
+  "statusWaiting": { "message": "Waiting for the connection to come online…" },
+
+  "connectedBadge": { "message": "Connected" },
+  "successOnline": { "message": "The inbox is online in Chatwoot." },
+  "successSent": {
+    "message": "Import sent. The connection may take a moment to come online — check the inbox in Chatwoot."
+  },
+  "closeWaTitle": { "message": "Now close the WhatsApp Web tab (don't log out)." },
+  "closeWaHint": {
+    "message": "The linked device moved to Chatwoot; keeping WhatsApp Web open on the same session can cause conflicts."
+  },
+  "doneButton": { "message": "Done" },
+  "backButton": { "message": "Back" },
+
+  "resumingTitle": { "message": "Resuming an import in progress…" },
+  "managedTitle": { "message": "Managed connections" },
+  "managedHint": { "message": "Sessions you imported through this extension." },
+  "managedForget": { "message": "Remove" },
+
+  "errActiveTab": {
+    "message": "Could not read the active tab. Open your Chatwoot tab and click the extension there."
+  },
+  "errNotWebsite": { "message": "The active tab is not a Chatwoot website." },
+  "errPermissionDenied": { "message": "Permission for this domain was denied." },
+  "errWaTab": {
+    "message": "Open WhatsApp Web in a tab and make sure you're logged in, then try again."
+  },
+  "errPhoneMismatch": {
+    "message": "The WhatsApp Web session is for $DETECTED$, but this inbox is $INBOX$. Pick the matching inbox.",
+    "placeholders": {
+      "detected": { "content": "$1" },
+      "inbox": { "content": "$2" }
+    }
+  },
+  "errNoSession": {
+    "message": "No Chatwoot session found for this domain. Open Chatwoot, log in, and try again."
+  },
+  "errNoAccessToken": {
+    "message": "Chatwoot did not return an access token for this user."
+  },
+  "errExtractionEmpty": {
+    "message": "Extraction returned nothing. Is WhatsApp Web open and logged in?"
+  },
+  "errExtractionTimeout": {
+    "message": "Extraction timed out. WhatsApp Web may be logged out or unresponsive."
+  },
+  "errProfileFailed": { "message": "Chatwoot profile request failed" },
+  "errListInboxes": { "message": "Failed to list inboxes" },
+  "errFetchInbox": { "message": "Failed to fetch inbox" },
+  "errImportFailed": { "message": "Import failed" },
+  "errImportNoTakeover": {
+    "message": "The imported session didn't take over. Log back into WhatsApp Web and try again."
+  },
+  "waReloginHint": {
+    "message": "The WhatsApp Web session may have expired. Log back into WhatsApp Web and try again."
+  }
+}

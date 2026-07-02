@@ -1,0 +1,106 @@
+{
+  "extName": { "message": "fazer.ai WhatsApp Connector for Chatwoot" },
+  "extDescription": {
+    "message": "Importe uma sessão do WhatsApp Web para uma caixa de entrada do Chatwoot (fazer.ai) e conecte seu número sem ler QR code."
+  },
+
+  "appSubtitle": { "message": "fazer.ai" },
+
+  "connectTitle": { "message": "Conecte a extensão ao seu Chatwoot." },
+  "connectHint": {
+    "message": "Entre no Chatwoot e clique no botão abaixo."
+  },
+  "detectButton": { "message": "Detectar da aba ativa" },
+  "connectingButton": { "message": "Conectando…" },
+
+  "changeButton": { "message": "Trocar" },
+  "waNotOpenTitle": { "message": "O WhatsApp Web não está aberto." },
+  "waNotOpenHint": {
+    "message": "Entre em web.whatsapp.com e conclua o login no celular, depois volte aqui."
+  },
+  "openWaButton": { "message": "Abrir o WhatsApp Web" },
+  "waLoggedOutTitle": { "message": "O WhatsApp Web está deslogado." },
+  "waLoggedOutHint": {
+    "message": "Entre novamente no WhatsApp Web para importar a sessão."
+  },
+  "focusWaButton": { "message": "Ir para o WhatsApp Web" },
+  "pickInboxLabel": {
+    "message": "Escolha uma caixa de entrada do WhatsApp desconectada"
+  },
+  "searchInboxes": { "message": "Buscar caixa de entrada…" },
+  "noSearchMatch": { "message": "Nenhuma caixa corresponde à busca." },
+  "connectToChatwootButton": { "message": "Conectar no Chatwoot" },
+  "noInboxesTitle": {
+    "message": "Nenhuma caixa de entrada Baileys desconectada encontrada."
+  },
+  "noInboxesHint": {
+    "message": "A caixa precisa ser um canal WhatsApp Baileys que não esteja conectado. Crie no Chatwoot primeiro."
+  },
+  "refreshButton": { "message": "Atualizar" },
+
+  "statusLocating": { "message": "Localizando o WhatsApp Web…" },
+  "statusExtracting": { "message": "Extraindo a sessão…" },
+  "statusImporting": { "message": "Importando no Chatwoot…" },
+  "statusWaiting": { "message": "Aguardando a conexão ficar online…" },
+
+  "connectedBadge": { "message": "Conectado" },
+  "successOnline": { "message": "A caixa de entrada está online no Chatwoot." },
+  "successSent": {
+    "message": "Importação enviada. A conexão pode levar um instante para ficar online — verifique a caixa no Chatwoot."
+  },
+  "closeWaTitle": {
+    "message": "Agora feche a aba do WhatsApp Web (não deslogue)."
+  },
+  "closeWaHint": {
+    "message": "O dispositivo vinculado passou para o Chatwoot; manter o WhatsApp Web aberto na mesma sessão pode causar conflitos."
+  },
+  "doneButton": { "message": "Concluído" },
+  "backButton": { "message": "Voltar" },
+
+  "resumingTitle": { "message": "Retomando uma importação em andamento…" },
+  "managedTitle": { "message": "Conexões gerenciadas" },
+  "managedHint": {
+    "message": "Sessões que você importou por esta extensão."
+  },
+  "managedForget": { "message": "Remover" },
+
+  "errActiveTab": {
+    "message": "Não foi possível ler a aba ativa. Abra sua aba do Chatwoot e clique na extensão por lá."
+  },
+  "errNotWebsite": { "message": "A aba ativa não é um site do Chatwoot." },
+  "errPermissionDenied": {
+    "message": "A permissão para este domínio foi negada."
+  },
+  "errWaTab": {
+    "message": "Abra o WhatsApp Web em uma aba, confirme que está logado e tente novamente."
+  },
+  "errPhoneMismatch": {
+    "message": "A sessão do WhatsApp Web é de $DETECTED$, mas esta caixa é $INBOX$. Selecione a caixa correspondente.",
+    "placeholders": {
+      "detected": { "content": "$1" },
+      "inbox": { "content": "$2" }
+    }
+  },
+  "errNoSession": {
+    "message": "Nenhuma sessão do Chatwoot encontrada para este domínio. Abra o Chatwoot, faça login e tente novamente."
+  },
+  "errNoAccessToken": {
+    "message": "O Chatwoot não retornou um token de acesso para este usuário."
+  },
+  "errExtractionEmpty": {
+    "message": "A extração não retornou nada. O WhatsApp Web está aberto e logado?"
+  },
+  "errExtractionTimeout": {
+    "message": "A extração demorou demais. O WhatsApp Web pode estar deslogado ou travado."
+  },
+  "errProfileFailed": { "message": "Falha na requisição de perfil do Chatwoot" },
+  "errListInboxes": { "message": "Falha ao listar as caixas de entrada" },
+  "errFetchInbox": { "message": "Falha ao buscar a caixa de entrada" },
+  "errImportFailed": { "message": "Falha na importação" },
+  "errImportNoTakeover": {
+    "message": "A sessão importada não assumiu a conexão. Entre novamente no WhatsApp Web e tente de novo."
+  },
+  "waReloginHint": {
+    "message": "A sessão do WhatsApp Web pode ter expirado. Entre novamente no WhatsApp Web e tente de novo."
+  }
+}

@@ -1,0 +1,12 @@
+node_modules
+.wxt
+.output
+.DS_Store
+*.zip
+stats.html
+web-ext.config.ts
+
+.env
+.env.*
+*.pem
+*.key

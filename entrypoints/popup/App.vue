@@ -3,13 +3,12 @@ import { computed, onMounted, ref } from "vue";
 import { browser } from "wxt/browser";
 import {
   type ChatwootInbox,
-  type Connection,
-  connectFromCookie,
+  type ChatwootSession,
+  DetectionError,
+  connectViaTab,
   getInbox,
-  hasHostPermission,
   importSession,
   listImportableInboxes,
-  requestHostPermission,
 } from "../../utils/chatwoot";
 import { t } from "../../utils/i18n";
 import {
@@ -20,17 +19,13 @@ import {
 } from "../../utils/session";
 import {
   type ActiveImport,
-  type ChatwootConfig,
   type ManagedConnection,
   clearActiveImport,
-  clearConfig,
   forgetManagedConnection,
   getActiveImport,
-  getConfig,
   getManagedConnections,
   recordManagedConnection,
   setActiveImport,
-  setConfig,
 } from "../../utils/storage";
 
 type Phase =
@@ -42,7 +37,7 @@ type Phase =
   | "error";
 
 const phase = ref<Phase>("loading");
-const config = ref<ChatwootConfig | null>(null);
+const config = ref<ChatwootSession | null>(null);
 const inboxes = ref<ChatwootInbox[]>([]);
 const selectedInboxId = ref<number | null>(null);
 const inboxSearch = ref("");
@@ -50,6 +45,10 @@ const waState = ref<WaTabState>({ status: "absent" });
 const errorMsg = ref("");
 const statusMsg = ref("");
 const busy = ref(false);
+// On the connect screen, only offer a retry when the failure was transient on an
+// actual Chatwoot tab. If we know the active tab isn't a logged-in Chatwoot, a
+// retry can't help (switching tabs closes the popup), so we only instruct.
+const canRetry = ref(false);
 const confirmedOpen = ref(false);
 // When true, the error screen also nudges the user to log back into WhatsApp Web
 // (the usual cause of an import that connects then can't be re-established).
@@ -110,8 +109,11 @@ function failImport(message: string) {
   phase.value = "error";
 }
 
-function inlineError(e: unknown) {
-  errorMsg.value = e instanceof Error ? e.message : String(e);
+// Route a detection failure to the connect screen, offering a retry only when the
+// error is flagged retriable (a transient failure on a real Chatwoot tab).
+function toConnectScreen(e: unknown) {
+  canRetry.value = e instanceof DetectionError && e.retriable;
+  phase.value = "connectChatwoot";
 }
 
 const RESUME_WINDOW_MS = 5 * 60 * 1000;
@@ -119,15 +121,17 @@ const RESUME_WINDOW_MS = 5 * 60 * 1000;
 async function init() {
   phase.value = "loading";
   await loadManaged();
-  const saved = await getConfig();
-  if (saved && (await hasHostPermission(saved.origin))) {
-    config.value = saved;
+  // Detect the Chatwoot from the tab the user invoked us on (activeTab). If that
+  // isn't a logged-in Chatwoot, fall back to the connect screen.
+  try {
+    const session = await detectSession();
+    config.value = session;
     // A popup close during the "waiting for online" step left an active import.
     // The POST already reached the server, so we just resume polling.
     const active = await getActiveImport();
     if (
       active &&
-      active.origin === saved.origin &&
+      active.origin === session.origin &&
       Date.now() - active.startedAt < RESUME_WINDOW_MS
     ) {
       await resumeImport(active);
@@ -135,9 +139,8 @@ async function init() {
     }
     await clearActiveImport();
     await refreshInboxes();
-  } else {
-    if (saved) await clearConfig();
-    phase.value = "connectChatwoot";
+  } catch (e) {
+    toConnectScreen(e);
   }
 }
 
@@ -190,46 +193,37 @@ async function refreshInboxes() {
   }
 }
 
-async function saveAndLoad(origin: string, conn: Connection) {
-  const cfg: ChatwootConfig = {
-    origin,
-    accessToken: conn.accessToken,
-    accountId: conn.accountId,
-    userName: conn.userName,
-  };
-  await setConfig(cfg);
-  config.value = cfg;
-  await refreshInboxes();
+// Detect the Chatwoot instance from the active tab and open a live session by
+// injecting into it (activeTab). No host permission or cookies API needed.
+async function detectSession(): Promise<ChatwootSession> {
+  const [tab] = await browser.tabs.query({
+    active: true,
+    currentWindow: true,
+  });
+  if (!tab?.id || !tab.url) {
+    throw new DetectionError(t("errActiveTab"), false);
+  }
+  const origin = new URL(tab.url).origin;
+  if (!/^https?:/.test(origin)) {
+    throw new DetectionError(t("errNotWebsite"), false);
+  }
+  const conn = await connectViaTab(tab.id);
+  return { origin, tabId: tab.id, ...conn };
 }
 
 async function detectFromActiveTab() {
   busy.value = true;
-  errorMsg.value = "";
   try {
-    const [tab] = await browser.tabs.query({
-      active: true,
-      currentWindow: true,
-    });
-    if (!tab?.url) {
-      throw new Error(t("errActiveTab"));
-    }
-    const origin = new URL(tab.url).origin;
-    if (!/^https?:/.test(origin)) {
-      throw new Error(t("errNotWebsite"));
-    }
-    if (!(await requestHostPermission(origin))) {
-      throw new Error(t("errPermissionDenied"));
-    }
-    await saveAndLoad(origin, await connectFromCookie(origin));
+    config.value = await detectSession();
+    await refreshInboxes();
   } catch (e) {
-    inlineError(e);
+    toConnectScreen(e);
   } finally {
     busy.value = false;
   }
 }
 
 async function disconnect() {
-  await clearConfig();
   config.value = null;
   inboxes.value = [];
   selectedInboxId.value = null;
@@ -387,20 +381,26 @@ onMounted(init);
       <div class="spinner" />
     </div>
 
-    <!-- Connect to Chatwoot -->
+    <!-- Connect to Chatwoot. The extension reads the active tab, so when we know
+         the active tab isn't a logged-in Chatwoot we only instruct (no button —
+         switching tabs closes the popup, so a re-check of the same tab is
+         pointless). The retry link shows only for a transient failure on a real
+         Chatwoot tab (canRetry). -->
     <div v-else-if="phase === 'connectChatwoot'" class="stack">
-      <div class="card">
-        <p>{{ t("connectTitle") }}</p>
-        <p class="muted">{{ t("connectHint") }}</p>
-        <button
-          class="btn-primary"
-          :disabled="busy"
-          @click="detectFromActiveTab"
-        >
-          {{ busy ? t("connectingButton") : t("detectButton") }}
-        </button>
+      <div class="notice">
+        <p>
+          <strong>{{ canRetry ? t("connectRetryTitle") : t("connectTitle") }}</strong>
+        </p>
+        <p class="muted">{{ canRetry ? t("connectRetryHint") : t("connectHint") }}</p>
       </div>
-      <div v-if="errorMsg" class="error">{{ errorMsg }}</div>
+      <button
+        v-if="canRetry"
+        class="btn-link"
+        :disabled="busy"
+        @click="detectFromActiveTab"
+      >
+        {{ busy ? t("connectingButton") : t("retryButton") }}
+      </button>
     </div>
 
     <!-- Ready: pick inbox -->

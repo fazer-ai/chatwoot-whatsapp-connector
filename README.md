@@ -24,9 +24,10 @@ web.whatsapp.com (logged in)  ──extract──▶  extension  ──POST─�
 ```
 
 1. Open **web.whatsapp.com** and log in (complete the verification on your phone once).
-2. Open the extension, **connect it to your Chatwoot** (auto-detect from the
-   active tab, or enter the URL / access token manually). Domain-agnostic: you
-   grant access to your own Chatwoot origin at runtime.
+2. Open the extension **on your Chatwoot tab** and connect it (it detects your
+   Chatwoot from that active tab). Domain-agnostic: it works with your Chatwoot on
+   any domain, using only the temporary `activeTab` access to that one tab, never
+   a broad host permission.
 3. Pick a **disconnected Baileys WhatsApp inbox** you have access to.
 4. Click **Connect to Chatwoot** — the extension extracts the session and hands
    it to Chatwoot, which relays it to the Baileys API. The inbox comes online.
@@ -43,7 +44,8 @@ account. The extension:
 
 - transports it only over HTTPS to your Chatwoot;
 - **never logs it** and **never stores it** (it is used once and dropped);
-- caches only the Chatwoot origin + access token in `browser.storage.local`.
+- keeps only a local record of the connections you imported (origin + inbox) in
+  `browser.storage.local`, never the WhatsApp session or your Chatwoot token.
 
 Treat it like a password. This is an unofficial method and carries the usual
 WhatsApp ToS / ban risk.

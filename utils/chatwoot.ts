@@ -1,12 +1,27 @@
-// Chatwoot API client. Domain-agnostic: every call is scoped to a `origin` the
-// user grants an optional host permission for. Auth uses the user's personal
-// access token (api_access_token), obtained once from the browser session
-// cookie and cached in storage.
+// Chatwoot API client. Domain-agnostic and permission-light: instead of a broad
+// host permission plus the cookies API, every request runs *inside* the user's
+// own Chatwoot tab via activeTab + scripting. A tiny injected function performs
+// the same-origin call there, so the only access needed is the temporary,
+// user-initiated activeTab grant on the tab the user already has open. The
+// extracted WhatsApp session still never touches storage or logs.
 
 import { browser } from "wxt/browser";
 import type { ExtractedSession } from "./extractor";
 import { t } from "./i18n";
-import type { ChatwootConfig } from "./storage";
+
+// Raised when detecting the Chatwoot session on the active tab fails. `retriable`
+// distinguishes "this isn't a logged-in Chatwoot tab" (false — re-checking the
+// same tab can't help; the user must switch tabs and reopen) from "this looks
+// like Chatwoot but the API hiccuped" (true — a plain retry may recover). Only
+// the retriable case warrants a retry affordance.
+export class DetectionError extends Error {
+  retriable: boolean;
+  constructor(message: string, retriable: boolean) {
+    super(message);
+    this.name = "DetectionError";
+    this.retriable = retriable;
+  }
+}
 
 export interface ChatwootInbox {
   id: number;
@@ -27,47 +42,76 @@ export interface Connection {
   userName?: string;
 }
 
-const hostPattern = (origin: string) => `${origin}/*`;
-
-export async function hasHostPermission(origin: string): Promise<boolean> {
-  return browser.permissions.contains({ origins: [hostPattern(origin)] });
+// A live handle to the Chatwoot tab the user is on. Never persisted: the tabId is
+// only valid while that tab is open, so the flow re-detects it each popup open.
+export interface ChatwootSession extends Connection {
+  origin: string;
+  tabId: number;
 }
 
-export async function requestHostPermission(origin: string): Promise<boolean> {
-  return browser.permissions.request({ origins: [hostPattern(origin)] });
+interface ApiResult {
+  ok: boolean;
+  status: number;
+  data: unknown;
 }
 
-// devise-token-auth headers cached (as JSON) in the non-HttpOnly cookie the
-// Chatwoot SPA writes. Only access-token / client / uid are validated server-side.
-async function readSessionCookie(
-  origin: string,
-): Promise<Record<string, string> | null> {
-  const cookie = await browser.cookies.get({
-    url: origin,
-    name: "cw_d_session_info",
-  });
-  if (!cookie?.value) return null;
-  for (const raw of [decodeURIComponent(cookie.value), cookie.value]) {
-    try {
-      return JSON.parse(raw);
-    } catch {
-      /* try the next form */
-    }
+// Runs an authenticated API request from within the Chatwoot page (same-origin),
+// using the user's api_access_token. Same-origin means no host permission is
+// needed; activeTab already grants injection into the tab the user invoked us on.
+async function apiViaTab(
+  tabId: number,
+  path: string,
+  accessToken: string,
+  method = "GET",
+  body: string | null = null,
+): Promise<ApiResult> {
+  let injected;
+  try {
+    injected = await browser.scripting.executeScript({
+      target: { tabId },
+      func: async (
+        p: string,
+        token: string,
+        m: string,
+        b: string | null,
+      ): Promise<ApiResult> => {
+        try {
+          const headers: Record<string, string> = { api_access_token: token };
+          if (b) headers["Content-Type"] = "application/json";
+          const r = await fetch(p, {
+            method: m,
+            headers,
+            body: b ?? undefined,
+            credentials: "omit",
+          });
+          let data: unknown = null;
+          try {
+            data = await r.json();
+          } catch {
+            /* non-JSON body */
+          }
+          return { ok: r.ok, status: r.status, data };
+        } catch {
+          return { ok: false, status: 0, data: null };
+        }
+      },
+      args: [path, accessToken, method, body],
+    });
+  } catch {
+    // The Chatwoot tab was closed or navigated mid-flow, so the activeTab grant
+    // is gone and injection rejects. Return the sentinel so callers surface a
+    // localized failure instead of a raw "No tab with id" exception.
+    return { ok: false, status: 0, data: null };
   }
-  return null;
+  const res = injected[0];
+  return (
+    (res?.result as ApiResult | undefined) ?? {
+      ok: false,
+      status: 0,
+      data: null,
+    }
+  );
 }
-
-const cookieAuthHeaders = (cookie: Record<string, string>) => ({
-  "access-token": cookie["access-token"] ?? "",
-  client: cookie.client ?? "",
-  uid: cookie.uid ?? "",
-  "token-type": cookie["token-type"] ?? "Bearer",
-  expiry: cookie.expiry ?? "",
-});
-
-const tokenHeaders = (accessToken: string) => ({
-  api_access_token: accessToken,
-});
 
 interface ProfileResponse {
   access_token?: string;
@@ -76,46 +120,74 @@ interface ProfileResponse {
   accounts?: { id: number; name?: string; role?: string }[];
 }
 
-async function fetchProfile(
-  origin: string,
-  headers: Record<string, string>,
-): Promise<ProfileResponse> {
-  const res = await fetch(`${origin}/api/v1/profile`, {
-    headers,
-    credentials: "omit",
-  });
-  if (!res.ok) {
-    throw new Error(`${t("errProfileFailed")} (${res.status})`);
-  }
-  return res.json();
+interface ConnectResult {
+  ok: boolean;
+  status: number;
+  profile: ProfileResponse | null;
+  noSession?: boolean;
 }
 
-// Connect using the browser's Chatwoot session cookie (auto-detect). Trades the
-// session headers for the more stable api_access_token, which we then cache.
-export async function connectFromCookie(origin: string): Promise<Connection> {
-  const cookie = await readSessionCookie(origin);
-  if (!cookie?.["access-token"]) {
-    throw new Error(t("errNoSession"));
-  }
-  const profile = await fetchProfile(origin, cookieAuthHeaders(cookie));
-  if (!profile.access_token) {
-    throw new Error(t("errNoAccessToken"));
-  }
+// Connect by injecting into the user's Chatwoot tab: read the devise-token-auth
+// headers from the non-HttpOnly session cookie (in the page, so no cookies
+// permission), call /api/v1/profile, and trade them for the stable
+// api_access_token that later calls use.
+export async function connectViaTab(tabId: number): Promise<Connection> {
+  const [res] = await browser.scripting.executeScript({
+    target: { tabId },
+    func: async (): Promise<ConnectResult> => {
+      const raw = document.cookie
+        .split("; ")
+        .find((c) => c.startsWith("cw_d_session_info="))
+        ?.slice("cw_d_session_info=".length);
+      if (!raw) return { ok: false, status: 0, profile: null, noSession: true };
+      let cookie: Record<string, string> | null = null;
+      for (const form of [decodeURIComponent(raw), raw]) {
+        try {
+          cookie = JSON.parse(form);
+          break;
+        } catch {
+          /* try the next form */
+        }
+      }
+      if (!cookie?.["access-token"]) {
+        return { ok: false, status: 0, profile: null, noSession: true };
+      }
+      try {
+        const r = await fetch("/api/v1/profile", {
+          headers: {
+            "access-token": cookie["access-token"] ?? "",
+            client: cookie.client ?? "",
+            uid: cookie.uid ?? "",
+            "token-type": cookie["token-type"] ?? "Bearer",
+            expiry: cookie.expiry ?? "",
+          },
+          credentials: "omit",
+        });
+        let profile: ProfileResponse | null = null;
+        try {
+          profile = await r.json();
+        } catch {
+          /* non-JSON body */
+        }
+        return { ok: r.ok, status: r.status, profile };
+      } catch {
+        return { ok: false, status: 0, profile: null };
+      }
+    },
+  });
+  const r = res?.result as ConnectResult | undefined;
+  // No session cookie on this tab: it isn't a logged-in Chatwoot — not retriable.
+  if (!r || r.noSession) throw new DetectionError(t("errNoSession"), false);
+  // Cookie was present (so this IS a Chatwoot tab) but the profile call failed —
+  // transient, worth a retry.
+  if (!r.ok) throw new DetectionError(`${t("errProfileFailed")} (${r.status})`, true);
+  const profile = r.profile;
+  if (!profile?.access_token) throw new DetectionError(t("errNoAccessToken"), true);
   return {
     accessToken: profile.access_token,
     accountId: profile.account_id ?? profile.accounts?.[0]?.id ?? 0,
     userName: profile.name,
   };
-}
-
-async function listInboxes(config: ChatwootConfig): Promise<ChatwootInbox[]> {
-  const res = await fetch(
-    `${config.origin}/api/v1/accounts/${config.accountId}/inboxes`,
-    { headers: tokenHeaders(config.accessToken), credentials: "omit" },
-  );
-  if (!res.ok) throw new Error(`${t("errListInboxes")} (${res.status})`);
-  const data = await res.json();
-  return (data.payload ?? data) as ChatwootInbox[];
 }
 
 const isImportable = (inbox: ChatwootInbox) =>
@@ -124,48 +196,46 @@ const isImportable = (inbox: ChatwootInbox) =>
   inbox.provider_connection?.connection !== "open";
 
 export async function listImportableInboxes(
-  config: ChatwootConfig,
+  session: ChatwootSession,
 ): Promise<ChatwootInbox[]> {
-  return (await listInboxes(config)).filter(isImportable);
+  const res = await apiViaTab(
+    session.tabId,
+    `/api/v1/accounts/${session.accountId}/inboxes`,
+    session.accessToken,
+  );
+  if (!res.ok) throw new Error(`${t("errListInboxes")} (${res.status})`);
+  const data = res.data as { payload?: ChatwootInbox[] } | ChatwootInbox[];
+  const list = Array.isArray(data) ? data : (data.payload ?? []);
+  return list.filter(isImportable);
 }
 
 export async function getInbox(
-  config: ChatwootConfig,
+  session: ChatwootSession,
   inboxId: number,
 ): Promise<ChatwootInbox> {
-  const res = await fetch(
-    `${config.origin}/api/v1/accounts/${config.accountId}/inboxes/${inboxId}`,
-    { headers: tokenHeaders(config.accessToken), credentials: "omit" },
+  const res = await apiViaTab(
+    session.tabId,
+    `/api/v1/accounts/${session.accountId}/inboxes/${inboxId}`,
+    session.accessToken,
   );
   if (!res.ok) throw new Error(`${t("errFetchInbox")} (${res.status})`);
-  return res.json();
+  return res.data as ChatwootInbox;
 }
 
 export async function importSession(
-  config: ChatwootConfig,
+  session: ChatwootSession,
   inboxId: number,
-  session: ExtractedSession,
+  waSession: ExtractedSession,
 ): Promise<void> {
-  const res = await fetch(
-    `${config.origin}/api/v1/accounts/${config.accountId}/inboxes/${inboxId}/import_whatsapp_session`,
-    {
-      method: "POST",
-      headers: {
-        ...tokenHeaders(config.accessToken),
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ session }),
-      credentials: "omit",
-    },
+  const res = await apiViaTab(
+    session.tabId,
+    `/api/v1/accounts/${session.accountId}/inboxes/${inboxId}/import_whatsapp_session`,
+    session.accessToken,
+    "POST",
+    JSON.stringify({ session: waSession }),
   );
   if (!res.ok) {
-    let message = `${t("errImportFailed")} (${res.status})`;
-    try {
-      const body = await res.json();
-      if (body?.error) message = body.error;
-    } catch {
-      /* keep the status-based message */
-    }
-    throw new Error(message);
+    const body = res.data as { error?: string } | null;
+    throw new Error(body?.error ?? `${t("errImportFailed")} (${res.status})`);
   }
 }

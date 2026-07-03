@@ -40,9 +40,8 @@
     <li><strong>Sessão do WhatsApp Web.</strong> Ao iniciar uma importação, a extensão lê a sessão
     já autenticada da sua aba do <code>web.whatsapp.com</code>. Essa sessão é uma credencial de
     acesso à sua conta de WhatsApp.</li>
-    <li><strong>Credenciais do Chatwoot.</strong> Na origem do Chatwoot que você autoriza, a
-    extensão lê o cookie de sessão e o token de acesso da sua conta, para autenticar as chamadas à
-    API do Chatwoot como você.</li>
+    <li><strong>Credenciais do Chatwoot.</strong> Na aba do Chatwoot em que você está logado, a
+    extensão lê o cookie de sessão para autenticar as chamadas à API do Chatwoot como você.</li>
   </ul>
 
   <h2>Como esses dados são usados</h2>
@@ -50,9 +49,9 @@
     <li>A <strong>sessão do WhatsApp</strong> é transmitida, por HTTPS, apenas ao servidor Chatwoot
     que você escolhe, com o único objetivo de conectar a caixa de entrada. É usada uma única vez e
     <strong>não é armazenada</strong> pela extensão, nem registrada em logs.</li>
-    <li>O <strong>endereço do seu Chatwoot e o token de acesso</strong> são guardados localmente no
-    seu navegador (<code>browser.storage.local</code>) para manter a extensão conectada. Só são
-    enviados de volta para esse mesmo servidor Chatwoot, como cabeçalho de autenticação.</li>
+    <li>As <strong>credenciais do Chatwoot</strong> são usadas apenas durante a sessão, na própria
+    aba do Chatwoot, para autenticar as chamadas de API. Elas <strong>não são armazenadas</strong>
+    pela extensão.</li>
   </ul>
 
   <h2>Com quem os dados são compartilhados</h2>
@@ -63,8 +62,9 @@
   <h2>Retenção</h2>
   <ul>
     <li>A sessão do WhatsApp não é retida: é usada na importação e descartada.</li>
-    <li>O endereço e o token do Chatwoot permanecem no armazenamento local do seu navegador até
-    você desconectar, remover a conexão gerenciada ou desinstalar a extensão.</li>
+    <li>As credenciais do Chatwoot não são retidas. A extensão guarda apenas um registro local das
+    conexões que você importou (endereço, caixa de entrada, data), para sua referência, até você
+    removê-lo ou desinstalar a extensão.</li>
   </ul>
 
   <h2>Segurança</h2>
@@ -93,15 +93,15 @@
   inbox on <strong>your own</strong> Chatwoot server.</p>
   <ul>
     <li><strong>What it reads:</strong> the already-authenticated session from your open WhatsApp
-    Web tab, and the Chatwoot session cookie / access token on the Chatwoot origin you authorize.</li>
+    Web tab, and the Chatwoot session cookie in the Chatwoot tab you are signed into.</li>
     <li><strong>How it is used:</strong> the WhatsApp session is sent over HTTPS only to the Chatwoot
-    server you choose, used once to connect the inbox, and never stored or logged by the extension.
-    Your Chatwoot address and access token are kept in local browser storage to keep the extension
-    connected, and are only ever sent back to that same Chatwoot server as an auth header.</li>
+    server you choose, used once to connect the inbox, and never stored or logged. The Chatwoot
+    credentials are read from the page only to authenticate API calls during the session and are not
+    stored.</li>
     <li><strong>Sharing:</strong> nothing is sent to fazer.ai or any third party. No analytics, no
     tracking, no ads.</li>
-    <li><strong>Retention:</strong> the WhatsApp session is not retained; the Chatwoot address and
-    token stay in local storage until you disconnect or uninstall.</li>
+    <li><strong>Retention:</strong> the WhatsApp session and Chatwoot credentials are not retained;
+    only a local record of the connections you imported is kept until you remove it or uninstall.</li>
   </ul>
   <p>This is an independent tool by fazer.ai, not affiliated with, endorsed by, or sponsored by
   WhatsApp LLC, Meta, or Chatwoot Inc. Contact: <a href="mailto:privacy@fazer.ai">privacy@fazer.ai</a></p>

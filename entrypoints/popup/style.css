@@ -93,6 +93,15 @@ body {
   background: var(--surface);
 }
 
+/* Neutral informational callout (blue-tinted, theme-aware) — not an error.
+   Guides the user to their Chatwoot tab, since detection reads the active tab. */
+.notice {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px;
+  background: var(--selected);
+}
+
 p {
   margin: 0 0 8px;
   line-height: 1.45;

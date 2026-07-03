@@ -1,32 +1,12 @@
-// Persisted Chatwoot connection (the user's instance + a personal access token).
-// The access token is stored in browser.storage.local (extension-private). The
-// extracted WhatsApp session is NEVER stored — it is used once and dropped.
+// Extension-private storage. The Chatwoot connection is NOT persisted (it is
+// re-detected from the active tab each session); only a local record of imported
+// connections and any in-flight import is kept. The extracted WhatsApp session is
+// NEVER stored: it is used once and dropped.
 
 import { browser } from "wxt/browser";
 
-export interface ChatwootConfig {
-  origin: string;
-  accessToken: string;
-  accountId: number;
-  userName?: string;
-}
-
-const KEY = "chatwoot_config";
 const ACTIVE_IMPORT_KEY = "active_import";
 const MANAGED_KEY = "managed_connections";
-
-export async function getConfig(): Promise<ChatwootConfig | null> {
-  const stored = await browser.storage.local.get(KEY);
-  return (stored[KEY] as ChatwootConfig | undefined) ?? null;
-}
-
-export async function setConfig(config: ChatwootConfig): Promise<void> {
-  await browser.storage.local.set({ [KEY]: config });
-}
-
-export async function clearConfig(): Promise<void> {
-  await browser.storage.local.remove(KEY);
-}
 
 // A single in-flight import, persisted so closing/reopening the popup resumes
 // the "waiting for online" state instead of losing it. The import POST already

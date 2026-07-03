@@ -8,9 +8,13 @@
 
   "connectTitle": { "message": "Connect the extension to your Chatwoot." },
   "connectHint": {
-    "message": "Log into Chatwoot and click the button below."
+    "message": "Go to your logged-in Chatwoot tab and click the extension icon there."
   },
-  "detectButton": { "message": "Detect from the active tab" },
+  "connectRetryTitle": { "message": "Couldn't connect to Chatwoot." },
+  "connectRetryHint": {
+    "message": "Chatwoot didn't respond on this tab. Make sure you're still logged in and try again."
+  },
+  "retryButton": { "message": "Try again" },
   "connectingButton": { "message": "Connecting…" },
 
   "changeButton": { "message": "Change" },
@@ -62,7 +66,6 @@
     "message": "Could not read the active tab. Open your Chatwoot tab and click the extension there."
   },
   "errNotWebsite": { "message": "The active tab is not a Chatwoot website." },
-  "errPermissionDenied": { "message": "Permission for this domain was denied." },
   "errWaTab": {
     "message": "Open WhatsApp Web in a tab and make sure you're logged in, then try again."
   },
@@ -74,7 +77,7 @@
     }
   },
   "errNoSession": {
-    "message": "No Chatwoot session found for this domain. Open Chatwoot, log in, and try again."
+    "message": "No Chatwoot session found in this tab. Make sure the active tab is your logged-in Chatwoot, then try again."
   },
   "errNoAccessToken": {
     "message": "Chatwoot did not return an access token for this user."

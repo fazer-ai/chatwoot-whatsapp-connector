@@ -9,15 +9,14 @@ export default defineConfig({
     description: "__MSG_extDescription__",
     // PT-BR is primary; English browsers fall back to the en catalog.
     default_locale: "pt_BR",
-    // cookies: read the Chatwoot session cookie on the granted domain.
-    // scripting: extract the session from the WhatsApp Web tab.
-    // storage: cache the Chatwoot connection (never the WhatsApp session).
-    // activeTab: read the active tab's origin to auto-detect the Chatwoot instance.
-    permissions: ["cookies", "scripting", "storage", "activeTab"],
+    // activeTab + scripting: run the Chatwoot API calls inside the user's own
+    // Chatwoot tab (same-origin, so no host permission for it is needed) and
+    // extract the session from the WhatsApp Web tab. storage: keep only a local
+    // record of imported connections, never the WhatsApp session.
+    // The Chatwoot instance is domain-agnostic and needs no broad host
+    // permission: it is reached through the tab the user invokes the extension on.
+    permissions: ["activeTab", "scripting", "storage"],
     host_permissions: ["*://web.whatsapp.com/*"],
-    // The Chatwoot instance is domain-agnostic: the user grants access to their
-    // own origin at runtime (one host at a time), never all sites up front.
-    optional_host_permissions: ["*://*/*"],
     icons: {
       16: "icon/16.png",
       32: "icon/32.png",

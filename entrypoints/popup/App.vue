@@ -73,6 +73,13 @@ const selectedInbox = computed(
   () => inboxes.value.find((i) => i.id === selectedInboxId.value) ?? null,
 );
 
+// Number logged in on the WhatsApp Web tab (read from local storage, no session
+// decryption). Shown on the picker so the operator can match it to the right
+// inbox before importing, heading off a wrong-inbox pick.
+const detectedWaPhone = computed(() =>
+  waState.value.status === "loggedIn" ? waState.value.phoneNumber : null,
+);
+
 // Free-text filter over the importable list, shown only when it's long enough to
 // be worth searching (see the template's > 3 guard). Matches name or phone.
 const filteredInboxes = computed(() => {
@@ -410,6 +417,11 @@ onMounted(init);
           {{ config?.userName || t("connectedBadge") }} · {{ config?.origin }}
         </span>
         <button class="btn-link" @click="disconnect">{{ t("changeButton") }}</button>
+      </div>
+
+      <div v-if="detectedWaPhone" class="wa-detected">
+        <span class="muted">{{ t("waDetected") }}</span>
+        <strong>{{ detectedWaPhone }}</strong>
       </div>
 
       <div v-if="waState.status === 'absent'" class="card">

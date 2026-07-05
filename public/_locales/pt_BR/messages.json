@@ -28,6 +28,7 @@
     "message": "Entre novamente no WhatsApp Web para importar a sessão."
   },
   "focusWaButton": { "message": "Ir para o WhatsApp Web" },
+  "waDetected": { "message": "Número detectado:" },
   "pickInboxLabel": {
     "message": "Escolha uma caixa de entrada do WhatsApp desconectada"
   },

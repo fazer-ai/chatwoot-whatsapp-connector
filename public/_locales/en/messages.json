@@ -28,6 +28,7 @@
     "message": "Log back into WhatsApp Web to import the session."
   },
   "focusWaButton": { "message": "Go to WhatsApp Web" },
+  "waDetected": { "message": "Detected number:" },
   "pickInboxLabel": { "message": "Choose a disconnected WhatsApp inbox" },
   "searchInboxes": { "message": "Search inboxes…" },
   "noSearchMatch": { "message": "No inbox matches your search." },

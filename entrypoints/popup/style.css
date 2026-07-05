@@ -210,6 +210,24 @@ button:disabled {
   gap: 8px;
 }
 
+/* Shows which WhatsApp Web number is logged in, so the operator can match it to
+   the right inbox before importing (each inbox lists its own number). */
+.wa-detected {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--selected);
+}
+
+.wa-detected strong {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
 .error {
   color: var(--danger);
   font-size: 13px;

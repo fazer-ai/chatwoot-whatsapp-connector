@@ -17,7 +17,7 @@ export async function findWhatsAppTab(): Promise<WaTab | null> {
 export type WaTabState =
   | { status: "absent" }
   | { status: "loggedOut"; tabId: number }
-  | { status: "loggedIn"; tabId: number };
+  | { status: "loggedIn"; tabId: number; phoneNumber: string | null };
 
 // Detects not just whether a WhatsApp Web tab is open, but whether it's logged
 // in — WANoiseInfo/last-wid-md exist in localStorage only while a session is
@@ -32,16 +32,40 @@ export async function getWhatsAppTabState(): Promise<WaTabState> {
       world: "MAIN",
       func: () => {
         try {
-          return !!(
-            localStorage.getItem("WANoiseInfo") &&
-            localStorage.getItem("last-wid-md")
-          );
+          const wid = localStorage.getItem("last-wid-md");
+          const loggedIn = !!(localStorage.getItem("WANoiseInfo") && wid);
+          // Derive the logged-in number from the companion JID (last-wid-md), a
+          // plain localStorage read — no session decryption needed. Mirrors the
+          // extractor's phoneNumber derivation so the picker can show which
+          // number is about to be imported.
+          let phoneNumber: string | null = null;
+          if (wid) {
+            let jid: unknown = wid;
+            try {
+              jid = JSON.parse(wid);
+            } catch {
+              /* stored as a raw string */
+            }
+            const digits = String(jid).split(/[:@]/)[0];
+            if (/^\d+$/.test(digits)) phoneNumber = `+${digits}`;
+          }
+          return { loggedIn, phoneNumber };
         } catch {
-          return false;
+          return { loggedIn: false, phoneNumber: null };
         }
       },
     });
-    return { status: r?.result ? "loggedIn" : "loggedOut", tabId: tab.id };
+    const res = r?.result as
+      | { loggedIn: boolean; phoneNumber: string | null }
+      | undefined;
+    if (res?.loggedIn) {
+      return {
+        status: "loggedIn",
+        tabId: tab.id,
+        phoneNumber: res.phoneNumber ?? null,
+      };
+    }
+    return { status: "loggedOut", tabId: tab.id };
   } catch {
     // Can't inspect the tab (permission/CSP) — assume logged out so the UI
     // prompts a login rather than a failing import.

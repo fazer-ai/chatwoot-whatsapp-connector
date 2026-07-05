@@ -2,7 +2,7 @@
   "name": "chatwoot-whatsapp-connector",
   "description": "Import a WhatsApp Web session into a Chatwoot inbox (fazer.ai) without scanning a QR code.",
   "private": true,
-  "version": "0.1.1",
+  "version": "0.1.2",
   "type": "module",
   "scripts": {
     "dev": "wxt",
